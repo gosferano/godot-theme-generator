@@ -31,7 +31,7 @@ jobs:
       version: ${{ steps.detect.outputs.version }}
       is_new: ${{ steps.detect.outputs.is_new }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # full history + tags so an existing release can be detected
 
@@ -59,14 +59,14 @@ jobs:
       contents: write # create tags + GitHub Releases
       id-token: write # OIDC token for NuGet Trusted Publishing
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # full history so the previous tag can be found
 
       # Both: the SDK that builds, and the runtime the net8.0 tests execute on. A framework-dependent
       # net8.0 assembly does not roll forward onto a 10 runtime, so the 10 SDK alone would build the
       # tests and then fail to run them.
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: |
             8.0.x
@@ -107,7 +107,7 @@ jobs:
       # A hyphenated version (0.2.0-beta.1) is a GitHub prerelease and never "latest". The action creates
       # the tag at this commit, so nothing tags it beforehand.
       - name: Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: v${{ needs.detect.outputs.version }}
           name: v${{ needs.detect.outputs.version }}
