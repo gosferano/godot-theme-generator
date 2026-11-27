@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+
+    <!-- Package Information -->
+    <PackageId>Gosferano.Godot.ThemeGenerator</PackageId>
+    <Version>0.1.0</Version>
+    <Authors>gosferano</Authors>
+    <Company>gosferano</Company>
+    <Description>Compose a Godot Theme from tokens in C#, write it to a .tres, and fail a check when the written one no longer matches.</Description>
+    <PackageTags>godot;godot4;theme;theming;ui;design-tokens;csharp</PackageTags>
+
+    <PackageProjectUrl>https://github.com/gosferano/godot-theme-generator</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/gosferano/godot-theme-generator</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+
+    <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="GodotSharp" Version="4.*" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+    <None Include="..\..\LICENSE" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Gosferano.Godot.ThemeGenerator.Tests" />
+  </ItemGroup>
+
+</Project>
