@@ -1,0 +1,191 @@
+# Theme Generator for Godot
+
+[![NuGet](https://img.shields.io/nuget/v/Gosferano.Godot.ThemeGenerator)](https://www.nuget.org/packages/Gosferano.Godot.ThemeGenerator)
+[![NuGet Downloads](https://img.shields.io/nuget/dt/Gosferano.Godot.ThemeGenerator)](https://www.nuget.org/packages/Gosferano.Godot.ThemeGenerator)
+[![GitHub](https://img.shields.io/github/license/gosferano/godot-theme-generator.svg)](https://github.com/gosferano/godot-theme-generator/blob/main/LICENSE)
+
+Write a Godot 4 theme in C# as tokens and a definition, generate the `.tres` from it, and fail a check when the generated one stops matching its source.
+
+A theme resource can hold a value but not the expression behind it. There are no variables in it, no way to derive one style box from another, and no way to say that two themes are the same theme in different colours — so a palette ends up written out once per slot, and changing it means finding every copy.
+
+## Features
+
+- ✅ **A Value Named Once** - A colour reaches every item that shares it from one place, however many that is
+- ✅ **Styles Derived from Styles** - `normal with { Fill = brighter }` is a hover state that cannot drift from what it came from
+- ✅ **Modes as Data** - The same definition against a second set of tokens; two modes cannot disagree about which slots exist
+- ✅ **Colour Ramps** - Name a colour by its position, and re-colour an interface by handing over a different ramp
+- ✅ **Testable Without Godot** - Composition produces plain data, so a theme can be asserted on in ordinary xUnit
+- ✅ **Staleness Check** - Rebuild in memory, diff against the committed `.tres`, exit non-zero with a list
+- ✅ **UIDs Preserved** - Works around `ResourceSaver` dropping every UID when it runs outside the editor
+- ✅ **Sub-Resources Shared** - Equal recipes become one style box, so a file holds no duplicates
+- ✅ **Minimal Dependencies** - GodotSharp and nothing else
+
+## Installation
+
+### Via NuGet Package Manager
+```bash
+dotnet add package Gosferano.Godot.ThemeGenerator
+```
+
+### Via Package Reference
+```xml
+<PackageReference Include="Gosferano.Godot.ThemeGenerator" Version="0.1.0" />
+```
+
+Godot loads NuGet dependencies only when the game project has `<EnableDynamicLoading>true</EnableDynamicLoading>`, which the default Godot project template includes.
+
+## Quick Start
+
+### 1. Describe What Your Theme Is Made Of
+
+Tokens are yours — the library never names a colour. A ramp plus whatever else the look is a function of:
+
+```csharp
+public sealed record Tokens
+{
+    public required ColourRamp Ramp { get; init; }
+    public required Color Accent { get; init; }
+    public required int BodySize { get; init; }
+
+    public Color Surface => Ramp[6];
+    public Color Border => Ramp[7];
+    public Color Text => Ramp[11];
+}
+```
+
+### 2. Write the Theme Once
+
+```csharp
+public sealed class MyTheme : IThemeDefinition<Tokens>
+{
+    public void Compose(ThemeDraft draft, Tokens tokens)
+    {
+        var normal = new FlatStyle
+        {
+            Fill = tokens.Surface,
+            Border = tokens.Border,
+            BorderWidth = Edges.All(2),
+            Padding = Edges.Symmetric(8, 4),
+        };
+
+        draft
+            .DefaultFont("res://fonts/body.ttf", tokens.BodySize)
+            .On("Button", "OptionButton")
+                .Colour(tokens.Text, "font_color", "font_hover_color", "font_focus_color")
+                .Style(normal, "normal")
+                .Style(normal with { Fill = tokens.Ramp[7] }, "hover", "hover_pressed")
+            .Variation("HeaderLarge", of: "Label")
+                .FontSize(tokens.BodySize + 11);
+    }
+}
+```
+
+`On` fans a value out across every item name and every type that shares it. `Variation` names what a variation inherits, so it states only its difference — a variation with no base inherits nothing and has to restate everything the control already had.
+
+### 3. Generate It
+
+```csharp
+var generator = new ThemeGenerator<Tokens>(new MyTheme(), Tokens.Dusk, "res://ui/theme.tres");
+
+Error error = generator.Write();              // rewrite the resource
+IReadOnlyList<string> drift = generator.Differences();   // what no longer matches
+```
+
+Run it from a `MainLoop` script so no autoloads come with it:
+
+```bash
+godot --headless --script res://addons/yourgame/ThemeCli.cs
+godot --headless --script res://addons/yourgame/ThemeCli.cs -- --check
+```
+
+## Usage Examples
+
+### A Second Mode
+
+A mode is a token value, not a second file:
+
+```csharp
+ThemeTokens light = dusk with { Ramp = dusk.Ramp.Reversed() };
+
+new ThemeGenerator<Tokens>(new MyTheme(), light, "res://ui/theme_light.tres").Write();
+```
+
+Because both modes run the same `Compose`, neither can be missing a slot the other has.
+
+### Padding That Is Unset Rather Than Zero
+
+A style box's content margins default to -1, which means "derive from the border", and that is a different thing from zero. `Padding` is nullable to keep the distinction:
+
+```csharp
+new FlatStyle { Fill = ring, BorderWidth = Edges.All(2) }               // derives its padding
+new FlatStyle { Fill = panel, Padding = Edges.None }                    // states there is none
+```
+
+### Only Set What the Engine Does Not Already Provide
+
+Godot's default theme supplies checkbox, radio and arrow icons. A theme that sets its own copies of them carries a sub-resource each for no change on screen. Set an icon when it is yours.
+
+## API Reference
+
+### Composition
+
+| Type | What it is |
+| --- | --- |
+| `IThemeDefinition<TTokens>` | Your theme, written once, contravariant over the tokens it reads |
+| `ThemeDraft` | Collects a plan: `DefaultFont`, `On`, `Variation` |
+| `TypeScope` | What a run of assignments applies to: `Colour`, `Constant`, `FontSize`, `Icon`, `Style` |
+| `ThemePlan` | The composed theme as plain data, before any of it is a Godot object |
+
+### Values
+
+| Type | What it is |
+| --- | --- |
+| `ColourRamp` | Ordered stops, clamped indexing, `Reversed()` |
+| `Edges` | Four lengths: `All`, `Symmetric`, `AtTop`, `AtBottom`, `None` |
+| `FlatStyle`, `LineStyle`, `EmptyStyle` | Style boxes as records, so one derives from another with `with` |
+
+### Generation
+
+| Type | What it is |
+| --- | --- |
+| `ThemeGenerator<TTokens>` | A definition, its tokens and a path: `Write()` and `Differences()` |
+| `ThemeComposer` | `Plan` without the engine, `Build` and `Apply` with it |
+| `ThemeResourceWriter` | Saves and restores the UIDs Godot's saver drops outside the editor |
+| `ThemeComparison` | Where two themes disagree, item by item |
+
+## Best Practices
+
+### Let the Default Font Size Do Its Job
+
+A theme's `DefaultFontSize` reaches every type that does not state its own. Stating it per type creates somewhere for the two to disagree and nothing else.
+
+### Give Every Variation a Base
+
+A variation with no `base_type` inherits nothing, so each one restates the colour, the outline and the spacing of the control it is put on. Naming the base leaves only the difference.
+
+### Treat the Generated Resource as a Build Artifact
+
+It is still a file in the editor, and the theme panel will happily edit it. Check it in, regenerate it in CI or before a push, and let `Differences()` fail loudly rather than letting the interface quietly stop matching its source.
+
+### Keep Realisation Out of Your Composition
+
+`Compose` should not load resources or construct style boxes. Everything it produces is plain data, which is what lets the whole theme be unit tested without Godot running.
+
+## Contributing
+
+Contributions are welcome! Please feel free to submit a Pull Request.
+
+## License
+
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+## Acknowledgments
+
+Built with ❤️ for the Godot community.
+
+## Support
+
+- 🐛 [Report Issues](https://github.com/gosferano/godot-theme-generator/issues)
+- 💬 [Discussions](https://github.com/gosferano/godot-theme-generator/discussions)
+- ☕ [Sponsor the Project](https://ko-fi.com/gosferano)
+- ⭐ Star the Repository
