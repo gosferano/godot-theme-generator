@@ -23,10 +23,11 @@ public sealed class ThemeDraft
     private readonly Dictionary<ThemeItem, Color> _colours = [];
     private readonly Dictionary<ThemeItem, int> _constants = [];
     private readonly Dictionary<ThemeItem, int> _fontSizes = [];
+    private readonly Dictionary<ThemeItem, FontRecipe> _fonts = [];
     private readonly Dictionary<ThemeItem, string> _icons = [];
     private readonly Dictionary<ThemeItem, StyleRecipe> _styles = [];
 
-    private string? _defaultFontPath;
+    private FontRecipe? _defaultFont;
     private int? _defaultFontSize;
 
     /// <summary>
@@ -37,12 +38,16 @@ public sealed class ThemeDraft
     /// not state its own, so stating it per type is work that only creates somewhere for the two to
     /// disagree.
     /// </remarks>
-    public ThemeDraft DefaultFont(string resourcePath, int size)
+    public ThemeDraft DefaultFont(FontRecipe font, int size)
     {
-        _defaultFontPath = resourcePath;
+        _defaultFont = font;
         _defaultFontSize = size;
         return this;
     }
+
+    /// <inheritdoc cref="DefaultFont(FontRecipe, int)"/>
+    public ThemeDraft DefaultFont(string resourcePath, int size) =>
+        DefaultFont(new FontResource { ResourcePath = resourcePath }, size);
 
     /// <summary>Everything said next applies to each of <paramref name="types"/></summary>
     public TypeScope On(params string[] types) => new(this, types);
@@ -64,12 +69,13 @@ public sealed class ThemeDraft
     public ThemePlan Build() =>
         new()
         {
-            DefaultFontPath = _defaultFontPath,
+            DefaultFont = _defaultFont,
             DefaultFontSize = _defaultFontSize,
             VariationBases = new Dictionary<string, string>(_variationBases),
             Colours = new Dictionary<ThemeItem, Color>(_colours),
             Constants = new Dictionary<ThemeItem, int>(_constants),
             FontSizes = new Dictionary<ThemeItem, int>(_fontSizes),
+            Fonts = new Dictionary<ThemeItem, FontRecipe>(_fonts),
             Icons = new Dictionary<ThemeItem, string>(_icons),
             Styles = new Dictionary<ThemeItem, StyleRecipe>(_styles),
         };
@@ -79,6 +85,8 @@ public sealed class ThemeDraft
     internal void SetConstant(string type, string item, int value) => _constants[new ThemeItem(type, item)] = value;
 
     internal void SetFontSize(string type, string item, int value) => _fontSizes[new ThemeItem(type, item)] = value;
+
+    internal void SetFont(string type, string item, FontRecipe font) => _fonts[new ThemeItem(type, item)] = font;
 
     internal void SetIcon(string type, string item, string path) => _icons[new ThemeItem(type, item)] = path;
 
@@ -103,13 +111,23 @@ public sealed class TypeScope
         _types = types;
     }
 
-    public TypeScope Colour(Color value, params string[] items) => Each(items, (type, item) => _draft.SetColour(type, item, value));
+    public TypeScope Colour(Color value, params string[] items) =>
+        Each(items, (type, item) => _draft.SetColour(type, item, value));
 
-    public TypeScope Constant(int value, params string[] items) => Each(items, (type, item) => _draft.SetConstant(type, item, value));
+    public TypeScope Constant(int value, params string[] items) =>
+        Each(items, (type, item) => _draft.SetConstant(type, item, value));
 
     /// <summary>With no item named, the one every control reads: <c>font_size</c></summary>
     public TypeScope FontSize(int value, params string[] items) =>
         Each(items.Length == 0 ? ["font_size"] : items, (type, item) => _draft.SetFontSize(type, item, value));
+
+    /// <summary>With no item named, the one every control reads: <c>font</c></summary>
+    public TypeScope Font(FontRecipe font, params string[] items) =>
+        Each(items.Length == 0 ? ["font"] : items, (type, item) => _draft.SetFont(type, item, font));
+
+    /// <inheritdoc cref="Font(FontRecipe, string[])"/>
+    public TypeScope Font(string resourcePath, params string[] items) =>
+        Font(new FontResource { ResourcePath = resourcePath }, items);
 
     public TypeScope Icon(string resourcePath, params string[] items) =>
         Each(items, (type, item) => _draft.SetIcon(type, item, resourcePath));
@@ -123,12 +141,16 @@ public sealed class TypeScope
     /// <inheritdoc cref="ThemeDraft.Variation"/>
     public TypeScope Variation(string name, string of) => _draft.Variation(name, of);
 
-    /// <inheritdoc cref="ThemeDraft.DefaultFont"/>
-    public TypeScope DefaultFont(string resourcePath, int size)
+    /// <inheritdoc cref="ThemeDraft.DefaultFont(FontRecipe, int)"/>
+    public TypeScope DefaultFont(FontRecipe font, int size)
     {
-        _draft.DefaultFont(resourcePath, size);
+        _draft.DefaultFont(font, size);
         return this;
     }
+
+    /// <inheritdoc cref="ThemeDraft.DefaultFont(FontRecipe, int)"/>
+    public TypeScope DefaultFont(string resourcePath, int size) =>
+        DefaultFont(new FontResource { ResourcePath = resourcePath }, size);
 
     public ThemePlan Build() => _draft.Build();
 

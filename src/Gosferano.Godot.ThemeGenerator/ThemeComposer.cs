@@ -29,9 +29,13 @@ public static class ThemeComposer
     {
         theme.Clear();
 
-        if (plan.DefaultFontPath is { } fontPath)
+        // Fonts are realised through one cache for the same reason style boxes are: two slots given
+        // equal recipes share a sub-resource rather than carrying a copy each.
+        Dictionary<FontRecipe, Font> fonts = [];
+
+        if (plan.DefaultFont is { } defaultFont)
         {
-            theme.DefaultFont = ResourceLoader.Load<Font>(fontPath);
+            theme.DefaultFont = Realise(fonts, defaultFont);
         }
 
         if (plan.DefaultFontSize is { } fontSize)
@@ -59,6 +63,11 @@ public static class ThemeComposer
             theme.SetFontSize(item.Name, item.Type, value);
         }
 
+        foreach ((ThemeItem item, FontRecipe font) in plan.Fonts)
+        {
+            theme.SetFont(item.Name, item.Type, Realise(fonts, font));
+        }
+
         foreach ((ThemeItem item, string path) in plan.Icons)
         {
             theme.SetIcon(item.Name, item.Type, ResourceLoader.Load<Texture2D>(path));
@@ -66,18 +75,29 @@ public static class ThemeComposer
 
         // Equal recipes become one style box. Two slots meant to match then cannot stop matching, and the
         // written resource holds one sub-resource for them instead of a copy each.
-        Dictionary<StyleRecipe, StyleBox> realised = [];
+        Dictionary<StyleRecipe, StyleBox> boxes = [];
 
         foreach ((ThemeItem item, StyleRecipe recipe) in plan.Styles)
         {
-            if (!realised.TryGetValue(recipe, out StyleBox? box))
+            if (!boxes.TryGetValue(recipe, out StyleBox? box))
             {
                 box = recipe.Realise();
-                realised[recipe] = box;
+                boxes[recipe] = box;
             }
 
             theme.SetStylebox(item.Name, item.Type, box);
         }
+    }
+
+    private static Font Realise(Dictionary<FontRecipe, Font> cache, FontRecipe recipe)
+    {
+        if (!cache.TryGetValue(recipe, out Font? font))
+        {
+            font = recipe.Realise();
+            cache[recipe] = font;
+        }
+
+        return font;
     }
 
     public static Theme Realise(ThemePlan plan)

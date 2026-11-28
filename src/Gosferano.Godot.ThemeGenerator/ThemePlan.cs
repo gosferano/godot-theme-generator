@@ -7,10 +7,10 @@ namespace Gosferano.Godot.ThemeGenerator;
 /// </summary>
 /// <remarks>
 /// <para>
-/// A plan is plain data: colours are <see cref="Color"/> structs, fonts and icons are resource paths, and
-/// style boxes are <see cref="StyleRecipe"/> records. Nothing in it has been loaded or allocated through
-/// the engine, so composing a theme is ordinary code that can be run and asserted on in a unit test —
-/// only <see cref="ThemeComposer.Realise"/> needs Godot.
+/// A plan is plain data: colours are <see cref="Color"/> structs, icons are resource paths, and fonts and
+/// style boxes are <see cref="FontRecipe"/> and <see cref="StyleRecipe"/> records. Nothing in it has been
+/// loaded or allocated through the engine, so composing a theme is ordinary code that can be run and
+/// asserted on in a unit test — only <see cref="ThemeComposer.Realise"/> needs Godot.
 /// </para>
 /// <para>
 /// Keyed the way a theme is: by the type a control looks itself up as, and the item name within it.
@@ -18,7 +18,7 @@ namespace Gosferano.Godot.ThemeGenerator;
 /// </remarks>
 public sealed class ThemePlan
 {
-    public string? DefaultFontPath { get; init; }
+    public FontRecipe? DefaultFont { get; init; }
     public int? DefaultFontSize { get; init; }
 
     /// <summary>Each variation and the type it inherits everything it does not state from</summary>
@@ -27,6 +27,7 @@ public sealed class ThemePlan
     public required IReadOnlyDictionary<ThemeItem, Color> Colours { get; init; }
     public required IReadOnlyDictionary<ThemeItem, int> Constants { get; init; }
     public required IReadOnlyDictionary<ThemeItem, int> FontSizes { get; init; }
+    public required IReadOnlyDictionary<ThemeItem, FontRecipe> Fonts { get; init; }
     public required IReadOnlyDictionary<ThemeItem, string> Icons { get; init; }
     public required IReadOnlyDictionary<ThemeItem, StyleRecipe> Styles { get; init; }
 
@@ -35,6 +36,7 @@ public sealed class ThemePlan
         Colours
             .Keys.Concat(Constants.Keys)
             .Concat(FontSizes.Keys)
+            .Concat(Fonts.Keys)
             .Concat(Icons.Keys)
             .Concat(Styles.Keys)
             .Select(item => item.Type)

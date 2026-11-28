@@ -9,7 +9,7 @@
 
     <!-- Package Information -->
     <PackageId>Gosferano.Godot.ThemeGenerator</PackageId>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <Authors>gosferano</Authors>
     <Company>gosferano</Company>
     <Description>Compose a Godot Theme from tokens in C#, write it to a .tres, and fail a check when the written one no longer matches.</Description>
