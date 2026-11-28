@@ -82,7 +82,7 @@ public class ThemeDraftTests
     {
         ThemePlan plan = new ThemeDraft().DefaultFont("res://font.ttf", 14).Build();
 
-        Assert.Equal("res://font.ttf", plan.DefaultFontPath);
+        Assert.Equal(new FontResource { ResourcePath = "res://font.ttf" }, plan.DefaultFont);
         Assert.Equal(14, plan.DefaultFontSize);
         Assert.Empty(plan.FontSizes);
     }
@@ -108,7 +108,46 @@ public class ThemeDraftTests
 
         ThemePlan plan = new ThemeDraft().On("Button").Style(hover, "hover", "hover_pressed").Build();
 
-        Assert.Equal(plan.Styles[new ThemeItem("Button", "hover")], plan.Styles[new ThemeItem("Button", "hover_pressed")]);
+        Assert.Equal(
+            plan.Styles[new ThemeItem("Button", "hover")],
+            plan.Styles[new ThemeItem("Button", "hover_pressed")]
+        );
+    }
+
+    [Fact]
+    public void A_font_with_no_item_named_is_the_one_every_control_reads()
+    {
+        ThemePlan plan = new ThemeDraft().On("Label", "Button").Font("res://bold.ttf").Build();
+
+        Assert.Equal(new FontResource { ResourcePath = "res://bold.ttf" }, plan.Fonts[new ThemeItem("Label", "font")]);
+        Assert.Equal(new FontResource { ResourcePath = "res://bold.ttf" }, plan.Fonts[new ThemeItem("Button", "font")]);
+    }
+
+    [Fact]
+    public void A_heading_is_the_body_face_thickened_rather_than_a_second_file()
+    {
+        var bold = new VariedFont
+        {
+            Of = new FontResource { ResourcePath = "res://body.ttf" },
+            Embolden = 0.6f,
+        };
+
+        ThemePlan plan = new ThemeDraft()
+            .DefaultFont("res://body.ttf", 14)
+            .Variation("Header", "Label")
+            .Font(bold)
+            .Build();
+
+        Assert.Equal(bold, plan.Fonts[new ThemeItem("Header", "font")]);
+        Assert.Equal(new FontResource { ResourcePath = "res://body.ttf" }, plan.DefaultFont);
+    }
+
+    [Fact]
+    public void A_type_carrying_only_a_font_is_still_a_type_the_plan_knows()
+    {
+        ThemePlan plan = new ThemeDraft().On("Label").Font("res://bold.ttf").Build();
+
+        Assert.Equal(["Label"], plan.Types);
     }
 
     [Fact]
@@ -117,7 +156,8 @@ public class ThemeDraftTests
         ThemePlan plan = new ThemeDraft().Build();
 
         Assert.Empty(plan.Types);
-        Assert.Null(plan.DefaultFontPath);
+        Assert.Empty(plan.Fonts);
+        Assert.Null(plan.DefaultFont);
         Assert.Null(plan.DefaultFontSize);
     }
 }
