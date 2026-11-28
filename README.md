@@ -121,6 +121,42 @@ new FlatStyle { Fill = ring, BorderWidth = Edges.All(2) }               // deriv
 new FlatStyle { Fill = panel, Padding = Edges.None }                    // states there is none
 ```
 
+### Bold Without a Second File
+
+A family that ships one weight still has a heading in it. `VariedFont` thickens the face already loaded, so the second file is a choice rather than the price of a heading — and where a real bold is shipped, it is a `FontResource` and nothing that reads a font can tell the difference.
+
+```csharp
+var body = new FontResource { ResourcePath = "res://fonts/body.ttf" };
+
+draft
+    .DefaultFont(body, tokens.BodySize)
+    .Variation("HeaderLarge", of: "Label")
+        .Font(new VariedFont { Of = body, Embolden = 0.6f })
+        .FontSize(tokens.BodySize + 11);
+```
+
+### Reaching a Property This Library Has Not Heard Of
+
+The recipes map every property their style box stores, which is exactly as durable as the Godot release they were written against. They are open so that the next one does not have to be waited for: derive, override `Realise`, and call `base.Realise()` for everything that has not changed.
+
+```csharp
+public record GlowStyle : FlatStyle
+{
+    public int Glow { get; init; }
+
+    public override StyleBox Realise()
+    {
+        var box = (StyleBoxFlat)base.Realise();
+        box.GlowSize = Glow;
+        return box;
+    }
+}
+```
+
+A style box Godot does not have at all — one drawing a gradient through its own `_Draw` — is a `StyleRecipe` of its own rather than a derived one. Either way the composer and the writer ask a recipe for nothing but its box, so a type they have never seen flows through both untouched, and the staleness check describes it through the engine's own serialiser rather than a list of property names that would not know it.
+
+Derive rather than hanging an `Action<StyleBox>` on the record. A delegate compares by reference, and recipe equality is what lets two slots given equal recipes share one sub-resource instead of carrying a copy each.
+
 ### Only Set What the Engine Does Not Already Provide
 
 Godot's default theme supplies checkbox, radio and arrow icons. A theme that sets its own copies of them carries a sub-resource each for no change on screen. Set an icon when it is yours.
@@ -133,7 +169,7 @@ Godot's default theme supplies checkbox, radio and arrow icons. A theme that set
 | --- | --- |
 | `IThemeDefinition<TTokens>` | Your theme, written once, contravariant over the tokens it reads |
 | `ThemeDraft` | Collects a plan: `DefaultFont`, `On`, `Variation` |
-| `TypeScope` | What a run of assignments applies to: `Colour`, `Constant`, `FontSize`, `Icon`, `Style` |
+| `TypeScope` | What a run of assignments applies to: `Colour`, `Constant`, `Font`, `FontSize`, `Icon`, `Style` |
 | `ThemePlan` | The composed theme as plain data, before any of it is a Godot object |
 
 ### Values
@@ -142,7 +178,9 @@ Godot's default theme supplies checkbox, radio and arrow icons. A theme that set
 | --- | --- |
 | `ColourRamp` | Ordered stops, clamped indexing, `Reversed()` |
 | `Edges` | Four lengths: `All`, `Symmetric`, `AtTop`, `AtBottom`, `None` |
-| `FlatStyle`, `LineStyle`, `EmptyStyle` | Style boxes as records, so one derives from another with `with` |
+| `Corners` | Four radii: `All`, `AtTop`, `AtBottom`, `None` |
+| `FlatStyle`, `LineStyle`, `TextureStyle`, `EmptyStyle` | Godot's four style boxes as records, so one derives from another with `with` |
+| `FontResource`, `VariedFont` | A font file, and that file asked to draw itself bolder or leaning |
 
 ### Generation
 
