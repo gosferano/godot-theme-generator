@@ -63,14 +63,9 @@ jobs:
         with:
           fetch-depth: 0 # full history so the previous tag can be found
 
-      # Both: the SDK that builds, and the runtime the net8.0 tests execute on. A framework-dependent
-      # net8.0 assembly does not roll forward onto a 10 runtime, so the 10 SDK alone would build the
-      # tests and then fail to run them.
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: |
-            8.0.x
-            10.0.x
+          dotnet-version: 10.0.x
 
       # Before anything is published, because a version on NuGet.org can be unlisted but never replaced.
       - name: Test

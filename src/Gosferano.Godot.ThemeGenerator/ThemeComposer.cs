@@ -73,6 +73,11 @@ public static class ThemeComposer
             theme.SetIcon(item.Name, item.Type, ResourceLoader.Load<Texture2D>(path));
         }
 
+        foreach ((ThemeItem item, string path) in plan.Sounds)
+        {
+            theme.SetSound(item.Name, item.Type, ResourceLoader.Load<AudioStream>(path));
+        }
+
         // Equal recipes become one style box. Two slots meant to match then cannot stop matching, and the
         // written resource holds one sub-resource for them instead of a copy each.
         Dictionary<StyleRecipe, StyleBox> boxes = [];

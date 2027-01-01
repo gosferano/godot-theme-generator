@@ -7,7 +7,7 @@ namespace Gosferano.Godot.ThemeGenerator;
 /// </summary>
 /// <remarks>
 /// <para>
-/// A plan is plain data: colours are <see cref="Color"/> structs, icons are resource paths, and fonts and
+/// A plan is plain data: colours are <see cref="Color"/> structs, icons and sounds are resource paths, and fonts and
 /// style boxes are <see cref="FontRecipe"/> and <see cref="StyleRecipe"/> records. Nothing in it has been
 /// loaded or allocated through the engine, so composing a theme is ordinary code that can be run and
 /// asserted on in a unit test — only <see cref="ThemeComposer.Realise"/> needs Godot.
@@ -30,6 +30,7 @@ public sealed class ThemePlan
     public required IReadOnlyDictionary<ThemeItem, FontRecipe> Fonts { get; init; }
     public required IReadOnlyDictionary<ThemeItem, string> Icons { get; init; }
     public required IReadOnlyDictionary<ThemeItem, StyleRecipe> Styles { get; init; }
+    public required IReadOnlyDictionary<ThemeItem, string> Sounds { get; init; }
 
     /// <summary>Every type the plan says anything about, variations included</summary>
     public IEnumerable<string> Types =>
@@ -39,6 +40,7 @@ public sealed class ThemePlan
             .Concat(Fonts.Keys)
             .Concat(Icons.Keys)
             .Concat(Styles.Keys)
+            .Concat(Sounds.Keys)
             .Select(item => item.Type)
             .Concat(VariationBases.Keys)
             .Distinct()
