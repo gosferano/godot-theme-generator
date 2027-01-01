@@ -97,6 +97,16 @@ public static class ThemeComparison
                 item => Describe(actual.HasStylebox(item, type) ? actual.GetStylebox(item, type) : null),
                 serialised: true
             );
+
+            Compare(
+                differences,
+                type,
+                "sounds",
+                expected.GetSoundList(type),
+                actual.GetSoundList(type),
+                item => expected.HasSound(item, type) ? expected.GetSound(item, type).ResourcePath : "absent",
+                item => actual.HasSound(item, type) ? actual.GetSound(item, type).ResourcePath : "absent"
+            );
         }
 
         return differences;

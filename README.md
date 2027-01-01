@@ -29,8 +29,10 @@ dotnet add package Gosferano.Godot.ThemeGenerator
 
 ### Via Package Reference
 ```xml
-<PackageReference Include="Gosferano.Godot.ThemeGenerator" Version="0.1.0" />
+<PackageReference Include="Gosferano.Godot.ThemeGenerator" Version="0.3.0" />
 ```
+
+Version 0.3.0 needs Godot 4.8 and .NET 10. For older Godot 4 versions, use 0.2.0.
 
 Godot loads NuGet dependencies only when the game project has `<EnableDynamicLoading>true</EnableDynamicLoading>`, which the default Godot project template includes.
 
@@ -157,6 +159,21 @@ A style box Godot does not have at all — one drawing a gradient through its ow
 
 Derive rather than hanging an `Action<StyleBox>` on the record. A delegate compares by reference, and recipe equality is what lets two slots given equal recipes share one sub-resource instead of carrying a copy each.
 
+### Sounds
+
+Godot 4.8 keeps interface sounds in the theme, so they are set like everything else:
+
+```csharp
+draft
+    .On("Button", "OptionButton")
+        .Sound("res://sounds/move.wav", "focus_sound")
+        .Sound("res://sounds/press.wav", "pressed_sound")
+    .On("HSlider")
+        .Sound("res://sounds/move.wav", "value_changed_sound");
+```
+
+Godot plays them only when the player causes them. Focus moved from code with `GrabFocus()` is silent. The `audio/buses/gui_theme_bus` project setting chooses the bus they play on.
+
 ### Only Set What the Engine Does Not Already Provide
 
 Godot's default theme supplies checkbox, radio and arrow icons. A theme that sets its own copies of them carries a sub-resource each for no change on screen. Set an icon when it is yours.
@@ -169,7 +186,7 @@ Godot's default theme supplies checkbox, radio and arrow icons. A theme that set
 | --- | --- |
 | `IThemeDefinition<TTokens>` | Your theme, written once, contravariant over the tokens it reads |
 | `ThemeDraft` | Collects a plan: `DefaultFont`, `On`, `Variation` |
-| `TypeScope` | What a run of assignments applies to: `Colour`, `Constant`, `Font`, `FontSize`, `Icon`, `Style` |
+| `TypeScope` | What a run of assignments applies to: `Colour`, `Constant`, `Font`, `FontSize`, `Icon`, `Sound`, `Style` |
 | `ThemePlan` | The composed theme as plain data, before any of it is a Godot object |
 
 ### Values

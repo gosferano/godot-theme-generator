@@ -26,6 +26,7 @@ public sealed class ThemeDraft
     private readonly Dictionary<ThemeItem, FontRecipe> _fonts = [];
     private readonly Dictionary<ThemeItem, string> _icons = [];
     private readonly Dictionary<ThemeItem, StyleRecipe> _styles = [];
+    private readonly Dictionary<ThemeItem, string> _sounds = [];
 
     private FontRecipe? _defaultFont;
     private int? _defaultFontSize;
@@ -78,6 +79,7 @@ public sealed class ThemeDraft
             Fonts = new Dictionary<ThemeItem, FontRecipe>(_fonts),
             Icons = new Dictionary<ThemeItem, string>(_icons),
             Styles = new Dictionary<ThemeItem, StyleRecipe>(_styles),
+            Sounds = new Dictionary<ThemeItem, string>(_sounds),
         };
 
     internal void SetColour(string type, string item, Color value) => _colours[new ThemeItem(type, item)] = value;
@@ -91,6 +93,8 @@ public sealed class ThemeDraft
     internal void SetIcon(string type, string item, string path) => _icons[new ThemeItem(type, item)] = path;
 
     internal void SetStyle(string type, string item, StyleRecipe recipe) => _styles[new ThemeItem(type, item)] = recipe;
+
+    internal void SetSound(string type, string item, string path) => _sounds[new ThemeItem(type, item)] = path;
 }
 
 /// <summary>
@@ -134,6 +138,9 @@ public sealed class TypeScope
 
     public TypeScope Style(StyleRecipe recipe, params string[] items) =>
         Each(items, (type, item) => _draft.SetStyle(type, item, recipe));
+
+    public TypeScope Sound(string resourcePath, params string[] items) =>
+        Each(items, (type, item) => _draft.SetSound(type, item, resourcePath));
 
     /// <summary>Move on to other types, so a definition reads as one run of statements</summary>
     public TypeScope On(params string[] types) => _draft.On(types);

@@ -151,12 +151,34 @@ public class ThemeDraftTests
     }
 
     [Fact]
+    public void One_sound_reaches_every_type_and_item_named()
+    {
+        ThemePlan plan = new ThemeDraft()
+            .On("Button", "OptionButton")
+            .Sound("res://press.wav", "pressed_sound", "pressed_disabled_sound")
+            .Build();
+
+        Assert.Equal(4, plan.Sounds.Count);
+        Assert.All(plan.Sounds.Values, path => Assert.Equal("res://press.wav", path));
+        Assert.Contains(new ThemeItem("OptionButton", "pressed_disabled_sound"), plan.Sounds.Keys);
+    }
+
+    [Fact]
+    public void A_type_carrying_only_a_sound_is_still_a_type_the_plan_knows()
+    {
+        ThemePlan plan = new ThemeDraft().On("HSlider").Sound("res://tick.wav", "value_changed_sound").Build();
+
+        Assert.Equal(["HSlider"], plan.Types);
+    }
+
+    [Fact]
     public void An_empty_draft_plans_nothing()
     {
         ThemePlan plan = new ThemeDraft().Build();
 
         Assert.Empty(plan.Types);
         Assert.Empty(plan.Fonts);
+        Assert.Empty(plan.Sounds);
         Assert.Null(plan.DefaultFont);
         Assert.Null(plan.DefaultFontSize);
     }
